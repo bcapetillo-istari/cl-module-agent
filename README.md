@@ -56,8 +56,25 @@ but never a rebuild or re-registration.
    cp .env.example .env
    ```
 
-   Fill in `REGISTRY_URL`, `API_KEY` (CLI/publishing token), and `AGENT_PAT`
-   (this agent's registration token).
+   Fill in `API_URL` — the "API URL" under Settings > Developer Settings >
+   Endpoints in the web app. (The old `REGISTRY_URL` is no longer needed:
+   the gateway routes `<API_URL>/registry` itself.)
+
+   PATs are deprecated on platform versions with the Identity Service
+   enabled — auth is key-based on both sides now:
+
+   - **Your key (for the CLI):** in the web app, go to Settings >
+     Developer Settings > Keys > Generate Key (you must be an admin —
+     creating agents is admin-gated), download the credentials JSON, and
+     save it as `user_credentials.json` next to `docker-compose.yml`
+     (gitignored, mounted read-only into the container). The key is shown
+     only once; if you lose it, generate a new one.
+   - **The agent's key:** generated automatically inside the container
+     (`stari key generate`) and registered via
+     `stari key create-agent --configure`. The private key never leaves
+     the container's config volume.
+
+   Note access keys expire (default one year).
 
 2. **Add your module**
 
@@ -115,9 +132,11 @@ deliberately ephemeral and disposable rather than long-lived:
   registers as a brand-new agent every time it starts. That's what makes it
   safe to run any number of them with Docker Compose's `--scale`; sharing a
   persistent identity volume across replicas would corrupt it.
-- Same `.env` and `cl_modules/` as `cl-agent` — one token can bootstrap any
-  number of independent agent registrations (verified empirically), and
-  every replica sees the same module code with nothing copied per replica.
+- Same `.env`, `user_credentials.json`, and `cl_modules/` as `cl-agent` —
+  each replica generates its own access key and registers itself as an
+  independent agent at startup (which is why `user_credentials.json` must
+  belong to an admin), and every replica sees the same module code with
+  nothing copied per replica.
 - Only safe for modules that don't depend on a per-machine/licensed tool,
   since replicas share the same host's resources and any local licenses.
 
@@ -141,8 +160,8 @@ platform — they remain as idle agent records. See Future Work.
   Exploring way to quickly scale up identical agents on a single node to increase parallelization in Job execution. While developing a custom app making repeated module calls, it appears that module wait time could be dramatically reduced by horizontally scaling Agents able to execute the Job. Jobs are only processed by compatible Agents, meaning Agents that have OS, installed modules, and versions compatible with the Job. For Jobs not requiring external licenses, multiple Agents could theoretically be spun up to process a backlog of Jobs in parallel.
 
   **Update:** implemented — see "Scaling to multiple agents" above
-  (`cl-agent-replica`, `scale-up.sh`/`scale-down.sh`). Two things remain
-  open: confirming with Istari whether reusing one PAT across many
-  concurrently-running agents is officially supported at scale (only
-  verified against the demo tenant so far), and whether replica agent
-  records should be archived on teardown instead of left idle.
+  (`cl-agent-replica`, `scale-up.sh`/`scale-down.sh`). With the move to
+  access keys, each replica now registers with its own key rather than a
+  shared PAT, which sidesteps the old "is one PAT across many agents
+  supported" question. Still open: whether replica agent records should be
+  archived on teardown instead of left idle.

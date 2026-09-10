@@ -1,2 +1,4 @@
 .env
 cl_modules/*
+downloads/
+user_credentials.json

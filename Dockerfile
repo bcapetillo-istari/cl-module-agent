@@ -10,8 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nano \
     && rm -rf /var/lib/apt/lists/*
 
-ARG AGENT_VERSION=11.10.3
-ARG STARI_CLI_VERSION=0.21.14
+ARG AGENT_VERSION=11.11.2
+ARG STARI_CLI_VERSION=0.21.17
 ENV AGENT_VERSION=${AGENT_VERSION}
 
 COPY downloads/istari-agent_${AGENT_VERSION}_amd64.deb /tmp/istari-agent.deb
@@ -23,7 +23,7 @@ RUN mkdir -p /opt/stari-cli \
     && ln -s /opt/stari-cli/stari_ubuntu_24_04-amd64/stari_ubuntu_24_04-amd64 /usr/local/bin/stari \
     && rm /tmp/stari-cli.tar.gz
 
-COPY cl_module_agent/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 WORKDIR /workspace
