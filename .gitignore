@@ -1,4 +1,5 @@
 .env
 cl_modules/*
+!/cl_modules/.gitkeep
 downloads/
 user_credentials.json
