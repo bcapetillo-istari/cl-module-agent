@@ -5,13 +5,13 @@ services:
       dockerfile: Dockerfile
     image: istari-cl-agent:24.04
     platform: linux/amd64
-    container_name: istari-cl-agent
+    container_name: mq9-aw-agent
     restart: unless-stopped
     env_file:
       - .env
     volumes:
       - ./cl_modules:/opt/local/istari_agent/istari_modules
-      - ./user_credentials.json:/run/istari/user_credentials.json:ro
+      - ${USER_CREDENTIALS_PATH:-./user_credentials.json}:/run/istari/user_credentials.json:ro
       - istari-agent-config:/root/.config/istari_digital
       - istari-agent-data:/root/.local/share/istari_agent
 
@@ -26,7 +26,7 @@ services:
       - .env
     volumes:
       - ./cl_modules:/opt/local/istari_agent/istari_modules
-      - ./user_credentials.json:/run/istari/user_credentials.json:ro
+      - ${USER_CREDENTIALS_PATH:-./user_credentials.json}:/run/istari/user_credentials.json:ro
     extra_hosts: ["host.docker.internal:host-gateway"]
 
 volumes:

@@ -16,7 +16,7 @@ if [ ! -f "$USER_KEY_FILE" ]; then
     echo "ERROR: $USER_KEY_FILE not found." >&2
     echo "Generate an access key in Settings > Developer Settings > Keys," >&2
     echo "download the credentials JSON, and save it as user_credentials.json" >&2
-    echo "next to docker-compose.yml (see README)." >&2
+    echo "next to docker-compose.yml, or point USER_CREDENTIALS_PATH in .env at it (see README)." >&2
     exit 1
 fi
 

@@ -34,8 +34,9 @@ creates a "new" agent on the platform.
 
 - `Dockerfile` — stock `ubuntu:24.04` with the `istari-agent` package and the
   `stari` CLI installed.
-- `entrypoint.sh` — on container start, configures the CLI and agent from
-  your `.env` credentials (idempotent — skips re-init if already configured),
+- `entrypoint.sh` — on container start, authenticates the `stari` CLI with
+  your user access key, uses it to create and register the agent's own key
+  (idempotent — skips re-init if already configured),
   patches the config for headless mode (the agent's system-tray code crashes
   without a display otherwise), and starts the agent.
 - `cl_modules/` — bind-mounted onto the agent's `istari_modules` directory.
@@ -58,21 +59,34 @@ but never a rebuild or re-registration.
 
    Fill in `API_URL` — the "API URL" under Settings > Developer Settings >
    Endpoints in the web app. (The old `REGISTRY_URL` is no longer needed:
-   the gateway routes `<API_URL>/registry` itself.)
+   the gateway routes `<API_URL>/registry` itself.) `USER_CREDENTIALS_PATH`
+   is the host path of your access key JSON (see below); leave the default
+   if the file sits next to `docker-compose.yml`.
 
    PATs are deprecated on platform versions with the Identity Service
    enabled — auth is key-based on both sides now:
 
-   - **Your key (for the CLI):** in the web app, go to Settings >
-     Developer Settings > Keys > Generate Key (you must be an admin —
-     creating agents is admin-gated), download the credentials JSON, and
-     save it as `user_credentials.json` next to `docker-compose.yml`
-     (gitignored, mounted read-only into the container). The key is shown
-     only once; if you lose it, generate a new one.
+   - **Your key (`user_credentials.json`):** this is a *user* access key —
+     yours, not the agent's. In the web app, go to Settings > Developer
+     Settings > Keys > Generate Key while signed in as yourself (you must
+     be an admin — creating agents is admin-gated), download the
+     credentials JSON (`{clientId, keyId, key}`), and save it as
+     `user_credentials.json` next to `docker-compose.yml`. To keep it
+     elsewhere, set `USER_CREDENTIALS_PATH` in `.env` to its host path; the
+     file is bind-mounted read-only into the container at
+     `/run/istari/user_credentials.json`. The key is shown only once; if you
+     lose it, generate a new one.
+
+     It is only used at first start: `entrypoint.sh` runs `stari` inside
+     the container authenticated as you, so that `stari key create-agent`
+     can mint the agent's own key and register the agent. Do not put an
+     agent's key here — the registry rejects agent-created agents with
+     `401 "only human users can create agents"`.
    - **The agent's key:** generated automatically inside the container
      (`stari key generate`) and registered via
      `stari key create-agent --configure`. The private key never leaves
-     the container's config volume.
+     the container's config volume; there is no agent credentials file on
+     the host.
 
    Note access keys expire (default one year).
 
@@ -132,11 +146,11 @@ deliberately ephemeral and disposable rather than long-lived:
   registers as a brand-new agent every time it starts. That's what makes it
   safe to run any number of them with Docker Compose's `--scale`; sharing a
   persistent identity volume across replicas would corrupt it.
-- Same `.env`, `user_credentials.json`, and `cl_modules/` as `cl-agent` —
-  each replica generates its own access key and registers itself as an
-  independent agent at startup (which is why `user_credentials.json` must
-  belong to an admin), and every replica sees the same module code with
-  nothing copied per replica.
+- Same `.env`, `user_credentials.json` (or `USER_CREDENTIALS_PATH`), and
+  `cl_modules/` as `cl-agent` — each replica generates its own access key
+  and registers itself as an independent agent at startup (which is why
+  `user_credentials.json` must be an admin *user's* key), and every replica
+  sees the same module code with nothing copied per replica.
 - Only safe for modules that don't depend on a per-machine/licensed tool,
   since replicas share the same host's resources and any local licenses.
 

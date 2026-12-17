@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 ARG AGENT_VERSION=11.11.2
-ARG STARI_CLI_VERSION=0.21.17
+ARG STARI_CLI_VERSION=1.0.0
 ENV AGENT_VERSION=${AGENT_VERSION}
 
 COPY downloads/istari-agent_${AGENT_VERSION}_amd64.deb /tmp/istari-agent.deb
